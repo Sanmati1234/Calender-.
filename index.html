@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aesthetic Live Calendar</title>
+    <style>
+      :root {
+        --glass: rgba(255, 255, 255, 0.14);
+        --glass-border: rgba(255, 255, 255, 0.28);
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #22d3ee;
+        --accent-2: #8b5cf6;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 20px 12px;
+        background:
+          linear-gradient(rgba(2, 6, 23, 0.72), rgba(2, 6, 23, 0.78)),
+          url("https://images.unsplash.com/photo-1473116763249-2faaef81ccda?auto=format&fit=crop&w=1920&q=80")
+            center / cover no-repeat fixed;
+        font-family: "Segoe UI", Inter, Arial, sans-serif;
+      }
+
+      .app {
+        width: min(980px, 97vw);
+        background: var(--glass);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        box-shadow: 0 24px 50px rgba(0, 0, 0, 0.38);
+        backdrop-filter: blur(12px);
+        overflow: hidden;
+        animation: appEntrance 560ms ease-out both;
+      }
+
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+        color: var(--text);
+      }
+
+      .title {
+        margin: 0;
+        font-size: 18px;
+      }
+
+      .actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      button {
+        border: 0;
+        border-radius: 10px;
+        height: 36px;
+        min-width: 36px;
+        padding: 0 12px;
+        background: rgba(255, 255, 255, 0.16);
+        color: var(--text);
+        cursor: pointer;
+        font-weight: 700;
+        transition: transform 120ms ease, background 180ms ease;
+      }
+
+      button:hover {
+        background: rgba(255, 255, 255, 0.24);
+        transform: translateY(-1px);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      .main {
+        display: grid;
+        grid-template-columns: 1fr 290px;
+      }
+
+      .calendar {
+        padding: 18px;
+        position: relative;
+      }
+
+      .month-label {
+        margin: 0 0 12px;
+        font-size: clamp(22px, 3vw, 32px);
+        font-weight: 800;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: fadeInUp 320ms ease both;
+      }
+
+      .weekdays,
+      .dates {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 8px;
+      }
+
+      .weekdays {
+        margin-bottom: 4px;
+      }
+
+      .weekdays div {
+        text-align: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--muted);
+        padding: 6px 0;
+      }
+
+      .weekdays .weekend {
+        color: #67e8f9;
+      }
+
+      .date {
+        height: clamp(44px, 6vw, 64px);
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(15, 23, 42, 0.34);
+        display: grid;
+        place-items: center;
+        font-size: clamp(14px, 2vw, 20px);
+        font-weight: 700;
+        color: #e2e8f0;
+        cursor: pointer;
+        transition: transform 140ms ease, border-color 160ms ease,
+          background 180ms ease, box-shadow 160ms ease;
+      }
+
+      .date:hover {
+        border-color: rgba(103, 232, 249, 0.55);
+        transform: translateY(-1px);
+        box-shadow: 0 8px 14px rgba(0, 0, 0, 0.15);
+      }
+
+      .date.weekend {
+        color: #67e8f9;
+      }
+
+      .date.muted {
+        color: #64748b;
+        cursor: default;
+      }
+
+      .date.today {
+        border: 2px solid #22d3ee;
+        background: rgba(34, 211, 238, 0.2);
+      }
+
+      .date.selected {
+        border: 2px solid #a78bfa;
+        background: rgba(139, 92, 246, 0.25);
+        animation: pulseSelect 260ms ease;
+      }
+      .date.event-day {
+        border: 2px solid #f59e0b;
+        background: rgba(245, 158, 11, 0.2);
+      }
+      .event-dot {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        object-fit: cover;
+        margin-top: 2px;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      }
+      .event-mini-name {
+        font-size: 9px;
+        line-height: 1;
+        color: #c7d2fe;
+        margin-top: 2px;
+        max-width: 90%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .dates.animate .date {
+        animation: dayPop 220ms ease both;
+      }
+      .dates.animate .date:nth-child(7n + 1) { animation-delay: 0ms; }
+      .dates.animate .date:nth-child(7n + 2) { animation-delay: 20ms; }
+      .dates.animate .date:nth-child(7n + 3) { animation-delay: 40ms; }
+      .dates.animate .date:nth-child(7n + 4) { animation-delay: 60ms; }
+      .dates.animate .date:nth-child(7n + 5) { animation-delay: 80ms; }
+      .dates.animate .date:nth-child(7n + 6) { animation-delay: 100ms; }
+      .dates.animate .date:nth-child(7n + 7) { animation-delay: 120ms; }
+
+      .calendar.animating {
+        animation: monthSlide 360ms ease both;
+      }
+
+      .side {
+        border-left: 1px solid rgba(255, 255, 255, 0.15);
+        padding: 18px 14px;
+        color: var(--text);
+      }
+
+      .side h3 {
+        margin: 0 0 8px;
+      }
+
+      .selected-date {
+        margin: 0 0 10px;
+        color: #cbd5e1;
+        font-size: 14px;
+      }
+      .event-panel {
+        margin: 0 0 12px;
+        padding: 8px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(15, 23, 42, 0.28);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        min-height: 68px;
+      }
+      .event-panel img {
+        width: 52px;
+        height: 52px;
+        border-radius: 8px;
+        object-fit: cover;
+      }
+      .event-panel .event-name {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        color: #f8fafc;
+      }
+      .event-panel .event-empty {
+        margin: 0;
+        color: #94a3b8;
+        font-size: 13px;
+      }
+      .month-events {
+        margin: 0 0 12px;
+        padding: 8px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(15, 23, 42, 0.2);
+      }
+      .month-events h4 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        color: #bae6fd;
+      }
+      .month-event-item {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+      .month-event-item:last-child {
+        margin-bottom: 0;
+      }
+      .month-event-item img {
+        width: 28px;
+        height: 28px;
+        border-radius: 6px;
+        object-fit: cover;
+      }
+      .month-event-item span {
+        font-size: 12px;
+        color: #e2e8f0;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 130px;
+        resize: vertical;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(15, 23, 42, 0.34);
+        color: #f8fafc;
+        border-radius: 10px;
+        padding: 8px;
+        font: inherit;
+      }
+
+      .save-btn {
+        width: 100%;
+        margin-top: 10px;
+        background: linear-gradient(90deg, #0ea5e9, #8b5cf6);
+      }
+
+      @media (max-width: 860px) {
+        .main {
+          grid-template-columns: 1fr;
+        }
+        .side {
+          border-left: 0;
+          border-top: 1px solid rgba(255, 255, 255, 0.15);
+        }
+      }
+
+      @keyframes appEntrance {
+        from {
+          opacity: 0;
+          transform: translateY(10px) scale(0.99);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @keyframes fadeInUp {
+        from {
+          opacity: 0;
+          transform: translateY(5px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes dayPop {
+        from {
+          opacity: 0;
+          transform: translateY(5px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @keyframes pulseSelect {
+        0% { transform: scale(0.96); }
+        70% { transform: scale(1.02); }
+        100% { transform: scale(1); }
+      }
+
+      @keyframes monthSlide {
+        from {
+          opacity: 0.15;
+          transform: translateX(18px);
+          filter: blur(1px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+          filter: blur(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="app">
+      <header class="topbar">
+        <h2 class="title">Aesthetic Live Calendar</h2>
+        <div class="actions">
+          <button id="prevBtn" aria-label="Previous month">&#8249;</button>
+          <button id="todayBtn" aria-label="Go to today">Today</button>
+          <button id="nextBtn" aria-label="Next month">&#8250;</button>
+        </div>
+      </header>
+
+      <div class="main">
+        <section class="calendar" id="calendarPanel">
+          <h1 class="month-label" id="monthLabel">Month Year</h1>
+          <div class="weekdays">
+            <div>MON</div><div>TUE</div><div>WED</div><div>THU</div><div>FRI</div><div class="weekend">SAT</div><div class="weekend">SUN</div>
+          </div>
+          <div class="dates" id="dates"></div>
+        </section>
+
+        <aside class="side">
+          <h3>Notes</h3>
+          <p class="selected-date" id="selectedDate">Selected: -</p>
+          <div class="month-events" id="monthEvents">
+            <h4>Events this month</h4>
+            <p class="event-empty">No events this month</p>
+          </div>
+          <div class="event-panel" id="eventPanel">
+            <p class="event-empty">No event for this date</p>
+          </div>
+          <textarea id="noteInput" placeholder="Write your note for selected day..."></textarea>
+          <button class="save-btn" id="saveBtn" type="button">Save Note</button>
+        </aside>
+      </div>
+    </section>
+
+    <script>
+      const monthLabel = document.getElementById("monthLabel");
+      const calendarPanel = document.getElementById("calendarPanel");
+      const dates = document.getElementById("dates");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const todayBtn = document.getElementById("todayBtn");
+      const selectedDateEl = document.getElementById("selectedDate");
+      const monthEvents = document.getElementById("monthEvents");
+      const eventPanel = document.getElementById("eventPanel");
+      const noteInput = document.getElementById("noteInput");
+      const saveBtn = document.getElementById("saveBtn");
+
+      const now = new Date();
+      let viewDate = new Date(now.getFullYear(), now.getMonth(), 1);
+      let selectedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const notes = {};
+      const events = {
+        "01-26": {
+          name: "Republic Day",
+          image:
+            "https://images.unsplash.com/photo-1576086213369-97a306d36557?auto=format&fit=crop&w=300&q=80",
+        },
+        "01-12": {
+          name: "National Youth Day",
+          image:
+            "https://images.unsplash.com/photo-1521737604893-d14cc237f11d?auto=format&fit=crop&w=300&q=80",
+        },
+        "03-08": {
+          name: "Women's Day",
+          image:
+            "https://images.unsplash.com/photo-1528715471579-d1bcf0ba5e83?auto=format&fit=crop&w=300&q=80",
+        },
+        "04-14": {
+          name: "Ambedkar Jayanti",
+          image:
+            "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=300&q=80",
+        },
+        "05-01": {
+          name: "Labour Day",
+          image:
+            "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=300&q=80",
+        },
+        "06-21": {
+          name: "Yoga Day",
+          image:
+            "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=300&q=80",
+        },
+        "07-26": {
+          name: "Kargil Vijay Diwas",
+          image:
+            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=300&q=80",
+        },
+        "08-15": {
+          name: "Independence Day",
+          image:
+            "https://images.unsplash.com/photo-1595161226460-5f0f9b17d47e?auto=format&fit=crop&w=300&q=80",
+        },
+        "09-05": {
+          name: "Teachers' Day",
+          image:
+            "https://images.unsplash.com/photo-1513258496099-48168024aec0?auto=format&fit=crop&w=300&q=80",
+        },
+        "10-02": {
+          name: "Gandhi Jayanti",
+          image:
+            "https://images.unsplash.com/photo-1473186578172-c141e6798cf4?auto=format&fit=crop&w=300&q=80",
+        },
+        "10-31": {
+          name: "National Unity Day",
+          image:
+            "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=300&q=80",
+        },
+        "11-14": {
+          name: "Children's Day",
+          image:
+            "https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=300&q=80",
+        },
+        "11-26": {
+          name: "Constitution Day",
+          image:
+            "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=300&q=80",
+        },
+        "12-25": {
+          name: "Christmas",
+          image:
+            "https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=300&q=80",
+        },
+      };
+
+      function dateKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+      function eventKey(date) {
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${m}-${d}`;
+      }
+
+      function updateNotePanel() {
+        selectedDateEl.textContent = "Selected: " + selectedDate.toDateString();
+        noteInput.value = notes[dateKey(selectedDate)] || "";
+        const selectedEvent = events[eventKey(selectedDate)];
+        if (!selectedEvent) {
+          eventPanel.innerHTML = '<p class="event-empty">No event for this date</p>';
+          return;
+        }
+        eventPanel.innerHTML =
+          '<img src="' +
+          selectedEvent.image +
+          '" alt="' +
+          selectedEvent.name +
+          '"/><p class="event-name">' +
+          selectedEvent.name +
+          "</p>";
+      }
+      function updateMonthEvents(month) {
+        const list = [];
+        for (const [key, value] of Object.entries(events)) {
+          const [m, d] = key.split("-").map(Number);
+          if (m === month + 1) {
+            list.push({ day: d, ...value });
+          }
+        }
+        list.sort((a, b) => a.day - b.day);
+        if (!list.length) {
+          monthEvents.innerHTML =
+            '<h4>Events this month</h4><p class="event-empty">No events this month</p>';
+          return;
+        }
+        monthEvents.innerHTML =
+          '<h4>Events this month</h4>' +
+          list
+            .map(
+              (e) =>
+                '<div class="month-event-item"><img src="' +
+                e.image +
+                '" alt="' +
+                e.name +
+                '"/><span>' +
+                e.day +
+                " - " +
+                e.name +
+                "</span></div>"
+            )
+            .join("");
+      }
+
+      function render() {
+        const year = viewDate.getFullYear();
+        const month = viewDate.getMonth();
+        monthLabel.textContent = viewDate.toLocaleString("en-US", {
+          month: "long",
+          year: "numeric",
+        });
+        updateMonthEvents(month);
+
+        dates.innerHTML = "";
+        const first = new Date(year, month, 1);
+        const start = (first.getDay() + 6) % 7;
+        const daysPrev = new Date(year, month, 0).getDate();
+        const daysMonth = new Date(year, month + 1, 0).getDate();
+
+        for (let i = start - 1; i >= 0; i--) {
+          const cell = document.createElement("div");
+          cell.className = "date muted";
+          cell.textContent = String(daysPrev - i);
+          dates.appendChild(cell);
+        }
+
+        for (let d = 1; d <= daysMonth; d++) {
+          const day = new Date(year, month, d).getDay();
+          const weekend = day === 0 || day === 6;
+          const cell = document.createElement("div");
+          cell.className = "date" + (weekend ? " weekend" : "");
+
+          if (
+            d === now.getDate() &&
+            month === now.getMonth() &&
+            year === now.getFullYear()
+          ) {
+            cell.classList.add("today");
+          }
+
+          if (
+            d === selectedDate.getDate() &&
+            month === selectedDate.getMonth() &&
+            year === selectedDate.getFullYear()
+          ) {
+            cell.classList.add("selected");
+          }
+
+          cell.textContent = String(d);
+          const eventInfo = events[eventKey(new Date(year, month, d))];
+          if (eventInfo) {
+            cell.classList.add("event-day");
+            const dot = document.createElement("img");
+            dot.className = "event-dot";
+            dot.src = eventInfo.image;
+            dot.alt = eventInfo.name;
+            dot.title = eventInfo.name;
+            dot.loading = "lazy";
+            dot.onerror = () => {
+              dot.style.display = "none";
+            };
+            cell.appendChild(dot);
+
+            const mini = document.createElement("div");
+            mini.className = "event-mini-name";
+            mini.textContent = eventInfo.name;
+            cell.appendChild(mini);
+          }
+          cell.addEventListener("click", () => {
+            selectedDate = new Date(year, month, d);
+            updateNotePanel();
+            render();
+          });
+          dates.appendChild(cell);
+        }
+
+        const filled = start + daysMonth;
+        const rem = (7 - (filled % 7)) % 7;
+        for (let i = 1; i <= rem; i++) {
+          const cell = document.createElement("div");
+          cell.className = "date muted";
+          cell.textContent = String(i);
+          dates.appendChild(cell);
+        }
+
+        dates.classList.remove("animate");
+        void dates.offsetWidth;
+        dates.classList.add("animate");
+
+        calendarPanel.classList.remove("animating");
+        void calendarPanel.offsetWidth;
+        calendarPanel.classList.add("animating");
+      }
+
+      prevBtn.addEventListener("click", () => {
+        viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() - 1, 1);
+        render();
+      });
+
+      nextBtn.addEventListener("click", () => {
+        viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + 1, 1);
+        render();
+      });
+
+      todayBtn.addEventListener("click", () => {
+        viewDate = new Date(now.getFullYear(), now.getMonth(), 1);
+        selectedDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        updateNotePanel();
+        render();
+      });
+
+      saveBtn.addEventListener("click", () => {
+        const key = dateKey(selectedDate);
+        const val = noteInput.value.trim();
+        if (val) notes[key] = val;
+        else delete notes[key];
+      });
+
+      updateNotePanel();
+      render();
+    </script>
+  </body>
+</html>

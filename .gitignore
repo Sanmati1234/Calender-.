@@ -1,0 +1,5 @@
+node_modules/
+calendar-app/
+.next/
+.vscode/
+*.log

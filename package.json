@@ -1,0 +1,17 @@
+{
+  "name": "calendar-challenge",
+  "version": "1.0.0",
+  "description": "Simple calendar page",
+  "main": "index.html",
+  "scripts": {
+    "start": "live-server --open=index.html --port=5500 --watch=index.html"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "private": true,
+  "devDependencies": {
+    "live-server": "^1.2.2"
+  }
+}
